@@ -14,6 +14,7 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
+import { ASSISTANT_ENABLED } from "@/lib/features";
 import { useAppStore } from "@/lib/store";
 
 const ITEMS = [
@@ -75,17 +76,19 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="px-2 pb-4">
-        <button
-          type="button"
-          onClick={() => setAssistantOpen(true)}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-[#d6ff4b] hover:bg-[#222226]"
-          title="Ассистент"
-        >
-          <MessageCircle size={16} />
-          {!collapsed && <span>Ассистент</span>}
-        </button>
-      </div>
+      {ASSISTANT_ENABLED && (
+        <div className="px-2 pb-4">
+          <button
+            type="button"
+            onClick={() => setAssistantOpen(true)}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-[#d6ff4b] hover:bg-[#222226]"
+            title="Ассистент"
+          >
+            <MessageCircle size={16} />
+            {!collapsed && <span>Ассистент</span>}
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

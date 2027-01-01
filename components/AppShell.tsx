@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { MessageCircle } from "lucide-react";
+import { ASSISTANT_ENABLED } from "@/lib/features";
 import { useAppStore } from "@/lib/store";
 import { AssistantDrawer } from "./AssistantDrawer";
 import { Sidebar } from "./Sidebar";
@@ -29,15 +30,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <main className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
-      <button
-        type="button"
-        onClick={() => setAssistantOpen(true)}
-        className="fixed bottom-4 right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#d6ff4b] text-[#121214] shadow-lg"
-        aria-label="Открыть ассистента"
-      >
-        <MessageCircle size={18} />
-      </button>
-      <AssistantDrawer />
+      {ASSISTANT_ENABLED && (
+        <>
+          <button
+            type="button"
+            onClick={() => setAssistantOpen(true)}
+            className="fixed bottom-4 right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#d6ff4b] text-[#121214] shadow-lg"
+            aria-label="Открыть ассистента"
+          >
+            <MessageCircle size={18} />
+          </button>
+          <AssistantDrawer />
+        </>
+      )}
     </div>
   );
 }
