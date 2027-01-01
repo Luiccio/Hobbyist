@@ -35,7 +35,7 @@ export default function FinancePage() {
             </div>
           )}
           <form
-            className="mt-4 flex flex-wrap gap-2"
+            className="mt-4 flex flex-col gap-2 min-[801px]:flex-row min-[801px]:flex-wrap"
             onSubmit={(event) => {
               event.preventDefault();
               if (!accountName.trim()) return;
@@ -48,14 +48,17 @@ export default function FinancePage() {
               value={accountName}
               onChange={(event) => setAccountName(event.target.value)}
               placeholder="Название счёта"
-              className="min-w-[160px] flex-1 rounded-xl bg-[#121214] px-3 py-2 text-sm text-white outline-none"
+              className="min-h-11 w-full flex-1 rounded-xl bg-[#121214] px-3 py-2 text-base text-white outline-none"
             />
             <input
               value={balance}
               onChange={(event) => setBalance(event.target.value)}
-              className="w-28 rounded-xl bg-[#121214] px-3 py-2 text-sm text-white outline-none"
+              className="min-h-11 w-full rounded-xl bg-[#121214] px-3 py-2 text-base text-white outline-none min-[801px]:w-28"
             />
-            <button type="submit" className="rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214]">
+            <button
+              type="submit"
+              className="min-h-11 w-full rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214] min-[801px]:w-auto"
+            >
               Завести счёт
             </button>
           </form>
@@ -71,11 +74,9 @@ export default function FinancePage() {
               const percent = item.target === 0 ? 0 : Math.min(100, Math.round((item.saved / item.target) * 100));
               return (
                 <div key={item.id} className="rounded-xl bg-[#121214] p-3">
-                  <div className="flex justify-between text-sm text-white">
-                    <span>{item.title}</span>
-                    <span>
-                      {item.saved.toLocaleString("ru-RU")} из {item.target.toLocaleString("ru-RU")}
-                    </span>
+                  <div className="text-sm text-white">{item.title}</div>
+                  <div className="mt-1 text-sm text-[#a1a1aa]">
+                    {item.saved.toLocaleString("ru-RU")} из {item.target.toLocaleString("ru-RU")}
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#1c1c1e]">
                     <div className="h-full bg-[#3ee0d0]" style={{ width: `${percent}%` }} />
@@ -83,7 +84,7 @@ export default function FinancePage() {
                   <button
                     type="button"
                     onClick={() => addToSavings(item.id, 1000)}
-                    className="mt-2 text-xs text-[#d6ff4b]"
+                    className="mt-3 min-h-11 rounded-xl px-3 text-sm text-[#d6ff4b]"
                   >
                     Отложить 1 000 ₽
                   </button>
@@ -92,7 +93,7 @@ export default function FinancePage() {
             })}
           </div>
           <form
-            className="mt-4 flex flex-wrap gap-2"
+            className="mt-4 flex flex-col gap-2 min-[801px]:flex-row min-[801px]:flex-wrap"
             onSubmit={(event) => {
               event.preventDefault();
               if (!saveTitle.trim()) return;
@@ -104,14 +105,17 @@ export default function FinancePage() {
               value={saveTitle}
               onChange={(event) => setSaveTitle(event.target.value)}
               placeholder="Цель накопления"
-              className="min-w-[160px] flex-1 rounded-xl bg-[#121214] px-3 py-2 text-sm text-white outline-none"
+              className="min-h-11 w-full flex-1 rounded-xl bg-[#121214] px-3 py-2 text-base text-white outline-none"
             />
             <input
               value={target}
               onChange={(event) => setTarget(event.target.value)}
-              className="w-28 rounded-xl bg-[#121214] px-3 py-2 text-sm text-white outline-none"
+              className="min-h-11 w-full rounded-xl bg-[#121214] px-3 py-2 text-base text-white outline-none min-[801px]:w-28"
             />
-            <button type="submit" className="rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214]">
+            <button
+              type="submit"
+              className="min-h-11 w-full rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214] min-[801px]:w-auto"
+            >
               Добавить
             </button>
           </form>

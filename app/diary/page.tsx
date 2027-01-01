@@ -5,6 +5,37 @@ import { PageFrame } from "@/components/PageFrame";
 import { formatLongDate } from "@/lib/dates";
 import { useAppStore, useDataset } from "@/lib/store";
 
+function ScorePicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div>
+      <div className="text-sm text-[#a1a1aa]">{label}</div>
+      <div className="mt-2 flex gap-2">
+        {[1, 2, 3, 4, 5].map((score) => (
+          <button
+            key={score}
+            type="button"
+            aria-pressed={value === score}
+            onClick={() => onChange(score)}
+            className={`h-11 w-11 rounded-xl text-sm ${
+              value === score ? "bg-[#d6ff4b] text-[#121214]" : "bg-[#121214] text-[#d4d4d8]"
+            }`}
+          >
+            {score}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function DiaryPage() {
   const data = useDataset();
   const today = useAppStore((s) => s.today)();
@@ -32,33 +63,16 @@ export default function DiaryPage() {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="Что было сегодня"
-          className="min-h-28 w-full rounded-xl bg-[#121214] px-3 py-2 text-sm text-white outline-none"
+          className="min-h-28 w-full rounded-xl bg-[#121214] px-3 py-2 text-base text-white outline-none"
         />
-        <div className="mt-3 flex flex-wrap gap-4 text-sm text-[#a1a1aa]">
-          <label className="flex items-center gap-2">
-            Настроение
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={mood}
-              onChange={(event) => setMood(Number(event.target.value))}
-              className="w-16 rounded-lg bg-[#121214] px-2 py-1 text-white"
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            Энергия
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={energy}
-              onChange={(event) => setEnergy(Number(event.target.value))}
-              className="w-16 rounded-lg bg-[#121214] px-2 py-1 text-white"
-            />
-          </label>
+        <div className="mt-3 flex flex-col gap-4">
+          <ScorePicker label="Настроение" value={mood} onChange={setMood} />
+          <ScorePicker label="Энергия" value={energy} onChange={setEnergy} />
         </div>
-        <button type="submit" className="mt-3 rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214]">
+        <button
+          type="submit"
+          className="mt-4 min-h-11 w-full rounded-xl bg-[#d6ff4b] px-3 py-2 text-sm text-[#121214] min-[801px]:w-auto"
+        >
           Сохранить запись
         </button>
       </form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Target } from "lucide-react";
 import { HabitDialog } from "./HabitDialog";
 import { HabitIcon } from "./HabitIcon";
@@ -43,7 +43,7 @@ function Cell({
   onClick: () => void;
 }) {
   const base =
-    "flex h-6 w-6 items-center justify-center rounded-[7px] text-[11px] font-semibold";
+    "flex h-9 w-9 items-center justify-center rounded-[9px] text-[12px] font-semibold";
   let style: React.CSSProperties = { background: "#1a1a1d" };
   let content: React.ReactNode = null;
 
@@ -63,7 +63,7 @@ function Cell({
 
   if (goal && status === "done") {
     style = { background: "#9b8cff", color: "#121214" };
-    content = <Target size={12} />;
+    content = <Target size={14} />;
   }
 
   if (today) {
@@ -90,6 +90,8 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
   const removeHabit = useAppStore((state) => state.removeHabit);
 
   const [dialog, setDialog] = useState<Habit | "new" | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const todayHeadRef = useRef<HTMLDivElement>(null);
 
   const dates = useMemo(() => monthDates(viewYear, viewMonth), [viewYear, viewMonth]);
   const logs = useMemo(() => logMap(data.logs), [data.logs]);
@@ -102,6 +104,7 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
     () => new Map(data.ratings.map((item) => [item.date, item])),
     [data.ratings],
   );
+  const todayRating = ratingByDate.get(today);
 
   const perfectLabel = `${perfect.perfect} ${plural(
     perfect.perfect,
@@ -117,8 +120,24 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
     setLog(habit.id, date, next);
   };
 
+  useEffect(() => {
+    if (view !== "month") return;
+    const grid = gridRef.current;
+    const head = todayHeadRef.current;
+    if (!grid) return;
+    if (!head || !dates.includes(today)) {
+      grid.scrollLeft = 0;
+      return;
+    }
+    const names = grid.querySelector<HTMLElement>("[data-habit-names]");
+    const stickyWidth = names?.offsetWidth ?? 0;
+    const gridBox = grid.getBoundingClientRect();
+    const headBox = head.getBoundingClientRect();
+    grid.scrollLeft += headBox.left - gridBox.left - stickyWidth + 2;
+  }, [dates, today, view, viewMonth, viewYear, data.habits.length]);
+
   return (
-    <div className="px-5 py-5 lg:px-7">
+    <div className="px-4 py-5 min-[801px]:px-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm text-[#8e8e93]">Выполнено за месяц</div>
@@ -129,11 +148,11 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
           <div className="mt-1 text-sm text-[#a1a1aa]">{perfectLabel}</div>
         </div>
 
-          <div className="flex flex-col items-start gap-3 sm:items-end">
+        <div className="flex flex-col items-start gap-3 sm:items-end">
           <div className="flex rounded-full bg-[#1c1c1e] p-1">
             <a
               href="/today"
-              className={`rounded-full px-4 py-1.5 text-sm ${
+              className={`rounded-full px-4 py-2 text-sm ${
                 view === "today" ? "bg-[#d6ff4b] text-[#121214]" : "text-[#a1a1aa]"
               }`}
             >
@@ -141,34 +160,36 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
             </a>
             <a
               href="/habits"
-              className={`rounded-full px-4 py-1.5 text-sm ${
+              className={`rounded-full px-4 py-2 text-sm ${
                 view === "month" ? "bg-[#d6ff4b] text-[#121214]" : "text-[#a1a1aa]"
               }`}
             >
               Месяц
             </a>
           </div>
-          <div className="flex items-center gap-2 rounded-full bg-[#1c1c1e] px-2 py-1 text-sm text-white">
+          <div className="flex items-center gap-1 rounded-full bg-[#1c1c1e] px-1 py-1 text-sm text-white">
             <button
               type="button"
               aria-label="Предыдущий месяц"
+              className="flex h-11 w-11 items-center justify-center"
               onClick={() => {
                 const next = shiftMonth(viewYear, viewMonth, -1);
                 setViewMonth(next.year, next.monthIndex);
               }}
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={20} />
             </button>
             <span className="min-w-[120px] text-center">{formatMonthTitle(viewYear, viewMonth)}</span>
             <button
               type="button"
               aria-label="Следующий месяц"
+              className="flex h-11 w-11 items-center justify-center"
               onClick={() => {
                 const next = shiftMonth(viewYear, viewMonth, 1);
                 setViewMonth(next.year, next.monthIndex);
               }}
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={20} />
             </button>
           </div>
         </div>
@@ -177,136 +198,148 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
       {view === "today" ? (
         <TodayPanel />
       ) : (
-        <div className="mt-6 overflow-x-auto">
-          <div className="flex min-w-max gap-4">
-            <div className="sticky left-0 z-10 w-[168px] shrink-0 bg-[#121214] pr-2 md:w-[240px]">
-              <div className="h-10" />
-              <div className="mb-2 h-[22px]" />
-              <div className="flex h-[34px] items-end text-sm text-[#8e8e93]">Привычка</div>
-              <div className="mt-1 space-y-1">
-                {data.habits.map((habit) => (
-                  <button
-                    key={habit.id}
-                    type="button"
-                    onClick={() => setDialog(habit)}
-                    className="flex h-8 w-full items-center gap-2 rounded-lg px-1 text-left text-sm text-[#f4f4f5] hover:bg-[#1c1c1e]"
-                  >
-                    <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1c1c1e] text-[#d6ff4b] md:flex">
-                      <HabitIcon name={habit.icon} />
-                    </span>
-                    <span className="truncate" title={habit.title}>{habit.title}</span>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setDialog("new")}
-                className="mt-3 flex items-center gap-1 whitespace-nowrap text-sm text-[#d6ff4b]"
+        <>
+          <div ref={gridRef} className="mt-6 overflow-x-auto">
+            <div className="flex min-w-max gap-3">
+              <div
+                data-habit-names
+                className="sticky left-0 z-10 w-[168px] shrink-0 bg-[#121214] pr-2 min-[801px]:w-[240px]"
               >
-                <Plus size={14} />
-                Добавить привычку
-              </button>
-            </div>
-
-            <div>
-            <div className="mb-0 flex h-10 items-end gap-[3px]">
-              {dates.map((date) => {
-                const day = Number(date.slice(-2));
-                const ratio = dayCompletionRatio(data.habits, date, today, logs);
-                const color = PERIOD_COLORS[periodIndex(day, dates.length)];
-                return (
-                  <div key={date} className="flex w-6 justify-center">
-                    <div
-                      className="w-2 rounded-full"
-                      style={{
-                        height: `${Math.max(4, ratio * 36)}px`,
-                        background: ratio === 0 ? "#2a2a2e" : color,
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mb-2 flex h-[22px] items-center gap-2">
-              {[0, 1, 2, 3].map((period) => (
-                <div
-                  key={period}
-                  className="rounded-full px-2 py-0.5 text-[11px] text-[#121214]"
-                  style={{ background: PERIOD_COLORS[period] }}
-                >
-                  {periodCompletion(data.habits, dates, today, logs, period)}%
+                <div className="h-10" />
+                <div className="mb-2 h-[22px]" />
+                <div className="flex h-[34px] items-end text-sm text-[#8e8e93]">Привычка</div>
+                <div className="mt-1 space-y-1">
+                  {data.habits.map((habit) => (
+                    <button
+                      key={habit.id}
+                      type="button"
+                      onClick={() => setDialog(habit)}
+                      className="flex h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-sm text-[#f4f4f5] hover:bg-[#1c1c1e]"
+                    >
+                      <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1c1c1e] text-[#d6ff4b] min-[801px]:flex">
+                        <HabitIcon name={habit.icon} />
+                      </span>
+                      <span className="truncate" title={habit.title}>
+                        {habit.title}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="flex h-[34px] items-end gap-[3px] text-[10px] text-[#8e8e93]">
-              {dates.map((date) => {
-                const day = Number(date.slice(-2));
-                const weekday = WEEKDAYS_SHORT[new Date(viewYear, viewMonth, day).getDay()];
-                return (
-                  <div key={date} className="w-6 text-center">
-                    <div>{weekday}</div>
-                    <div className="text-[#d4d4d8]">{day}</div>
-                  </div>
-                );
-              })}
-              <div className="w-10 text-center">%</div>
-              <div className="w-12 text-center">Серия</div>
-            </div>
-            <div className="mt-1 space-y-1">
-              {data.habits.map((habit) => {
-                const stats = habitMonthStats(habit, dates, today, logs);
-                return (
-                  <div key={habit.id} className="flex h-8 items-center gap-[3px]">
-                    {dates.map((date) => {
-                      const day = Number(date.slice(-2));
-                      const status = cellStatus(habit, date, today, logs);
-                      return (
-                        <Cell
-                          key={date}
-                          status={status}
-                          color={PERIOD_COLORS[periodIndex(day, dates.length)]}
-                          today={date === today}
-                          goal={Boolean(habit.goalId)}
-                          onClick={() => cycle(habit, date)}
+                <button
+                  type="button"
+                  onClick={() => setDialog("new")}
+                  className="mt-3 flex min-h-11 items-center gap-1 whitespace-nowrap text-sm text-[#d6ff4b]"
+                >
+                  <Plus size={16} />
+                  Добавить привычку
+                </button>
+              </div>
+
+              <div>
+                <div className="mb-0 flex h-10 items-end gap-1">
+                  {dates.map((date) => {
+                    const day = Number(date.slice(-2));
+                    const ratio = dayCompletionRatio(data.habits, date, today, logs);
+                    const color = PERIOD_COLORS[periodIndex(day, dates.length)];
+                    return (
+                      <div
+                        key={date}
+                        ref={date === today ? todayHeadRef : undefined}
+                        className="flex w-9 justify-center"
+                      >
+                        <div
+                          className="w-2 rounded-full"
+                          style={{
+                            height: `${Math.max(4, ratio * 36)}px`,
+                            background: ratio === 0 ? "#2a2a2e" : color,
+                          }}
                         />
-                      );
-                    })}
-                    <div className="w-10 text-center text-xs text-[#d4d4d8]">{stats.percent}%</div>
-                    <div className="w-12 text-center text-xs text-[#d4d4d8]">{stats.streak}</div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#a1a1aa]">
-              <span className="flex items-center gap-2">
-                <span className="text-[#71717a]">–</span> Пропущено
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-[4px] border border-[#3f3f46]" /> По плану впереди
-              </span>
-              <span className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded-[4px]"
-                  style={{
-                    backgroundImage:
-                      "repeating-linear-gradient(135deg, #3f3f46 0 1px, transparent 1px 3px)",
-                  }}
-                />
-                Не по плану
-              </span>
-              <span className="flex items-center gap-2">
-                <Target size={12} className="text-[#9b8cff]" /> Связана с целью
-              </span>
-            </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mb-2 flex h-[22px] items-center gap-2">
+                  {[0, 1, 2, 3].map((period) => (
+                    <div
+                      key={period}
+                      className="rounded-full px-2 py-0.5 text-[11px] text-[#121214]"
+                      style={{ background: PERIOD_COLORS[period] }}
+                    >
+                      {periodCompletion(data.habits, dates, today, logs, period)}%
+                    </div>
+                  ))}
+                </div>
+                <div className="flex h-[34px] items-end gap-1 text-[11px] text-[#8e8e93]">
+                  {dates.map((date) => {
+                    const day = Number(date.slice(-2));
+                    const weekday = WEEKDAYS_SHORT[new Date(viewYear, viewMonth, day).getDay()];
+                    return (
+                      <div key={date} className="w-9 text-center">
+                        <div>{weekday}</div>
+                        <div className="text-[#d4d4d8]">{day}</div>
+                      </div>
+                    );
+                  })}
+                  <div className="w-10 text-center">%</div>
+                  <div className="w-12 text-center">Серия</div>
+                </div>
+                <div className="mt-1 space-y-1">
+                  {data.habits.map((habit) => {
+                    const stats = habitMonthStats(habit, dates, today, logs);
+                    return (
+                      <div key={habit.id} className="flex h-10 items-center gap-1">
+                        {dates.map((date) => {
+                          const day = Number(date.slice(-2));
+                          const status = cellStatus(habit, date, today, logs);
+                          return (
+                            <Cell
+                              key={date}
+                              status={status}
+                              color={PERIOD_COLORS[periodIndex(day, dates.length)]}
+                              today={date === today}
+                              goal={Boolean(habit.goalId)}
+                              onClick={() => cycle(habit, date)}
+                            />
+                          );
+                        })}
+                        <div className="w-10 text-center text-xs text-[#d4d4d8]">{stats.percent}%</div>
+                        <div className="w-12 text-center text-xs text-[#d4d4d8]">{stats.streak}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#a1a1aa]">
+            <span className="flex items-center gap-2">
+              <span className="text-[#71717a]">–</span> Пропущено
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-[4px] border border-[#3f3f46]" /> По плану впереди
+            </span>
+            <span className="flex items-center gap-2">
+              <span
+                className="h-3 w-3 rounded-[4px]"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(135deg, #3f3f46 0 1px, transparent 1px 3px)",
+                }}
+              />
+              Не по плану
+            </span>
+            <span className="flex items-center gap-2">
+              <Target size={12} className="text-[#9b8cff]" /> Связана с целью
+            </span>
+          </div>
+        </>
       )}
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <RatingCard
           title="Настроение"
           summary={mood}
+          selected={todayRating?.mood ?? null}
           values={dates.map((date) =>
             compareISO(date, today) > 0 ? null : (ratingByDate.get(date)?.mood ?? null),
           )}
@@ -316,6 +349,7 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
         <RatingCard
           title="Качество сна"
           summary={sleep}
+          selected={todayRating?.sleep ?? null}
           values={dates.map((date) =>
             compareISO(date, today) > 0 ? null : (ratingByDate.get(date)?.sleep ?? null),
           )}
@@ -381,19 +415,21 @@ export function HabitsScreen({ view }: { view: "month" | "today" }) {
 function RatingCard({
   title,
   summary,
+  selected,
   values,
   daysCount,
   onPick,
 }: {
   title: string;
   summary: { average: number | null; rated: number; total: number; mode: number | null };
+  selected: number | null;
   values: Array<number | null>;
   daysCount: number;
   onPick: (value: number) => void;
 }) {
   return (
     <section className="rounded-2xl bg-[#161618] p-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div>
           <div className="text-sm text-[#a1a1aa]">{title}</div>
           <div className="mt-1 text-3xl text-white">
@@ -409,17 +445,23 @@ function RatingCard({
             <div className="text-xs text-[#8e8e93]">чаще всего — {summary.mode}</div>
           )}
         </div>
-        <div className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onPick(value)}
-              className="h-7 w-7 rounded-lg bg-[#1c1c1e] text-xs text-[#d4d4d8] hover:bg-[#d6ff4b] hover:text-[#121214]"
-            >
-              {value}
-            </button>
-          ))}
+        <div className="flex gap-2">
+          {[1, 2, 3, 4, 5].map((value) => {
+            const active = selected === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onPick(value)}
+                className={`h-11 w-11 rounded-xl text-sm ${
+                  active ? "bg-[#d6ff4b] text-[#121214]" : "bg-[#1c1c1e] text-[#d4d4d8]"
+                }`}
+              >
+                {value}
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="mt-3">
@@ -435,7 +477,9 @@ function TodayPanel() {
   const setLog = useAppStore((state) => state.setLog);
   const logs = logMap(data.logs);
   const tasks = data.tasks.filter((task) => task.date === today && !task.done);
-  const habits = data.habits.filter((habit) => habit.weekdays.includes(new Date(`${today}T00:00:00`).getDay()) && habit.startDate <= today);
+  const habits = data.habits.filter(
+    (habit) => habit.weekdays.includes(new Date(`${today}T00:00:00`).getDay()) && habit.startDate <= today,
+  );
 
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -451,10 +495,10 @@ function TodayPanel() {
                 key={habit.id}
                 type="button"
                 onClick={() => setLog(habit.id, today, done ? null : "done")}
-                className="flex w-full items-center gap-3 rounded-xl bg-[#121214] px-3 py-2 text-left"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-[#121214] px-3 py-2 text-left"
               >
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-md text-xs ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm ${
                     done ? "bg-[#d6ff4b] text-[#121214]" : "border border-[#3f3f46] text-transparent"
                   }`}
                 >
@@ -474,7 +518,7 @@ function TodayPanel() {
             <p className="text-sm text-[#8e8e93]">В планере на сегодня задач нет.</p>
           )}
           {tasks.map((task) => (
-            <div key={task.id} className="rounded-xl bg-[#121214] px-3 py-2 text-sm text-white">
+            <div key={task.id} className="rounded-xl bg-[#121214] px-3 py-3 text-sm text-white">
               <span className="text-[#8e8e93]">{task.time}</span> {task.title}
             </div>
           ))}
