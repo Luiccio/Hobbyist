@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/PageFrame";
+import { ASSISTANT_ENABLED } from "@/lib/features";
 import { useAppStore, useDataset } from "@/lib/store";
 
 export default function AccountPage() {
@@ -34,7 +35,9 @@ export default function AccountPage() {
             Сохранить
           </button>
         </div>
-        <p className="mt-2 text-xs text-[#8e8e93]">Ассистент обращается по этому имени.</p>
+        {ASSISTANT_ENABLED && (
+          <p className="mt-2 text-xs text-[#8e8e93]">Ассистент обращается по этому имени.</p>
+        )}
 
         <div className="mt-5 text-xs text-[#8e8e93]">Данные</div>
         <div className="mt-2 flex gap-2">
